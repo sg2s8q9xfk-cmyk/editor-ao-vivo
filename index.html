@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor ao vivo</title>
+<meta name="claude:search" content="Editor de HTML, CSS e JavaScript ao vivo para estudar. Você digita o código e a prévia atualiza na hora; os erros aparecem explicados em português, e dá para tocar num elemento da prévia para ver o código que o gerou. Parecido com CodePen ou JSFiddle, com abas de código, console e lista de problemas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#141414,#f3ece8);--mut:light-dark(#6b6560,#a8988f);
+--line:light-dark(#e7e2dd,#2e231e);--soft:light-dark(#f5f2ef,#1d1613);--acc:#ff4a1c;--accInk:light-dark(#c8320c,#ff7a50);
+--err:light-dark(#b81d16,#ff7466);--errBg:light-dark(#fde9e6,#3b1712);--warn:light-dark(#8f5400,#ffb36b);
+--pick:light-dark(rgba(255,74,28,.12),rgba(255,122,80,.17));--bad:light-dark(rgba(184,29,22,.09),rgba(255,116,102,.13));
+--k:light-dark(#c8320c,#ff7a50);--s:light-dark(#1d6a86,#7cc4dd);--n:light-dark(#8f5400,#ffb36b);--c:light-dark(#8d8781,#7d6f68);--a:light-dark(#5a48b5,#b6abff);--f:light-dark(#000,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer}
+select{font-size:16px;padding-right:8px}
+button:hover{border-color:var(--mut)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+header{display:flex;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+h1{font:800 30px/1.05 "Sofia Sans Condensed",system-ui,sans-serif;margin:0;white-space:nowrap}
+h1 i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin:0 0 4px 6px}
+.sub{color:var(--mut);font-size:14px}
+.sp{flex:1}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.code{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.tabs{position:relative;display:flex;align-items:stretch;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);background:var(--bg)}
+.tabs button{border:0;border-radius:0;background:none;min-height:44px;padding:0 14px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;position:relative}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs button.has::after{content:"";position:absolute;top:10px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.tabs .sp{flex:1}
+.tabs .act{align-self:center;min-height:34px;font-size:14px;font-weight:400;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.menu{position:absolute;right:8px;top:calc(100% - 4px);z-index:5;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.menu[hidden]{display:none}
+.menu button{text-align:left;background:none;border:0;min-height:44px}
+.menu button:hover{background:var(--soft)}
+.sym{display:none;gap:6px;padding:6px 8px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+.sym button{flex:none;min-width:40px;min-height:38px;padding:0 8px;font:600 16px "JetBrains Mono",ui-monospace,monospace}
+.info{display:none;align-items:flex-start;gap:8px;padding:8px 12px;background:var(--pick);border-bottom:1px solid var(--line);font-size:14px}
+.info.on{display:flex}
+.info .txt{flex:1}
+.info code{font:600 13px "JetBrains Mono",ui-monospace,monospace}
+.info .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.info .chips button{min-height:32px;font:13px "JetBrains Mono",ui-monospace,monospace;padding:0 8px;background:var(--bg)}
+.info .x{min-height:32px;min-width:32px;padding:0;background:none;border:0;font-size:20px;line-height:1}
+.eds{flex:1;min-height:0;position:relative}
+.ed{position:absolute;inset:0;display:none;background:var(--bg)}
+.ed.on{display:block}
+.ed textarea,.ed .inner{font:400 15px/24px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;tab-size:2;-moz-tab-size:2;letter-spacing:0;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.ed textarea{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:0;outline:0;resize:none;padding:12px 16px 45vh 58px;white-space:pre;overflow:auto;overflow-wrap:normal;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);z-index:2}
+.ed textarea::selection{background:rgba(255,74,28,.28)}
+.ed .view{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ed .inner{position:absolute;left:0;top:0;padding:12px 16px 0 58px;white-space:pre;min-width:100%}
+.ed pre{margin:0;font:inherit;white-space:pre;position:relative;z-index:1}
+.ed .bands{position:absolute;inset:0}
+.ed .band{position:absolute;left:0;width:max(100%,4000px)}
+.band.pick{background:var(--pick)}.band.bad{background:var(--bad)}
+.ed .gut{position:absolute;left:0;top:0;width:46px;padding-top:12px;text-align:right;color:var(--c);font:400 13px/24px "JetBrains Mono",ui-monospace,monospace;z-index:1;background:var(--bg)}
+.gut div.e{color:var(--err);font-weight:600}
+.gut div.e::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--err);margin:0 5px 2px 0}
+.k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c)}.a{color:var(--a)}.f{color:var(--f)}
+.out{display:flex;flex-direction:column;min-height:0;background:var(--soft)}
+.bar{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:52px;border-bottom:1px solid var(--line);background:var(--bg)}
+.bar b{font-weight:600}
+.live{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);opacity:.35}
+.live.go::before{opacity:1}
+.frame{flex:1;min-height:0;position:relative;background:#fff}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.frame iframe.pending{visibility:hidden}
+.strip{position:absolute;left:10px;right:10px;bottom:10px;display:none;text-align:left;background:var(--errBg);color:var(--err);border:1px solid currentColor;font-size:14px;min-height:44px;padding:8px 12px;z-index:3}
+.strip.on{display:block}
+.alertbox{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 24px);background:#141414;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;z-index:4;white-space:pre-wrap}
+.alertbox.on{display:block}
+.dock{display:flex;flex-direction:column;min-height:0;flex:0 0 44px;border-top:1px solid var(--line);background:var(--bg)}
+.dock.open{flex-basis:38%}
+.dh{display:flex;align-items:center;gap:4px;padding:0 6px;min-height:44px;overflow-x:auto;scrollbar-width:none}
+.dh>*{flex:none}
+.dh .t{border:0;background:none;border-radius:8px;min-height:40px;padding:0 10px;font-weight:600;color:var(--mut)}
+.dh .t[aria-selected=true]{color:var(--ink);background:var(--soft)}
+.cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--soft);font-size:13px;line-height:20px;text-align:center;color:var(--mut)}
+.cnt.red{background:var(--err);color:#fff}
+.dh .sm{min-height:34px;font-size:14px;padding:0 10px}
+.db{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line)}
+.dock:not(.open) .db{display:none}
+.list{list-style:none;margin:0;padding:0}
+.log li{padding:6px 12px;border-bottom:1px solid var(--line);font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.log li.warn{color:var(--warn)}.log li.error{color:var(--err)}.log li.info{color:var(--s)}.log li.alert{color:var(--accInk)}
+.errs li{border-bottom:1px solid var(--line)}
+.errs button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:10px 12px;min-height:44px}
+.errs button:hover{background:var(--soft)}
+.errs .w{display:block;font-size:13px;color:var(--err);font-weight:600}
+.errs li.warn .w{color:var(--warn)}
+.errs b{display:block;font-weight:600;font-size:16px}
+.errs span.h{display:block;font-size:15px}
+.errs small{display:block;color:var(--mut);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.empty{padding:14px 12px;color:var(--mut);font-size:15px}
+.toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:10px;z-index:9;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.toast.on{display:flex}
+.toast button{background:transparent;color:inherit;border-color:currentColor;min-height:36px}
+.toast button:empty{display:none}
+@media (max-width:819px){
+  header{padding-top:8px;padding-bottom:8px}
+  h1{font-size:26px}
+  .sub{display:none}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}
+  .code{border-right:0;border-bottom:1px solid var(--line)}
+  .dock.open{flex-basis:62%}
+  .bar{min-height:48px}
+}
+@media (pointer:coarse){
+  .ed textarea,.ed .inner{font-size:16px}
+  .sym{display:flex}
+  button,select{min-height:44px}
+}
+@media (pointer:coarse) and (max-width:819px){.bar .lbl{display:none}}
+@media (pointer:coarse){.sym button,.tabs .act,.dh .sm,.dh .t,.info .chips button,.info .x{min-height:44px}.sym button,.info .x{min-width:44px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Editor ao vivo<i></i></h1>
+  <span class="sub">HTML, CSS e JS. A prévia muda enquanto você digita.</span>
+  <span class="sp"></span>
+  <select id="ex" aria-label="Exemplos">
+    <option value="">Exemplos</option>
+    <option value="contador">Contador de cliques</option>
+    <option value="perfil">Cartão de perfil (só CSS)</option>
+    <option value="tarefas">Lista de tarefas</option>
+    <option value="erros">Encontre os erros</option>
+    <option value="branco">Página em branco</option>
+  </select>
+</header>
+<main>
+  <section class="code">
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-p="html" id="t-html">HTML</button>
+      <button role="tab" data-p="css" id="t-css">CSS</button>
+      <button role="tab" data-p="js" id="t-js">JS</button>
+      <span class="sp"></span>
+      <button class="act" id="copy" aria-haspopup="true" aria-expanded="false">Copiar</button>
+      <div class="menu" id="copyMenu" hidden><button type="button" id="cpTab">Só esta aba</button><button type="button" id="cpAll">Página inteira (um arquivo)</button></div>
+    </div>
+    <div class="sym" id="sym" aria-label="Símbolos"></div>
+    <div class="info" id="info"><div class="txt" id="infoTxt"></div><button class="x" id="infoX" aria-label="Fechar">×</button></div>
+    <div class="eds" id="eds"></div>
+  </section>
+  <section class="out">
+    <div class="bar">
+      <b>Prévia</b><span class="live" id="live">ao vivo</span>
+      <span class="sp"></span>
+      <button id="insp" aria-pressed="false" title="Toque num elemento da prévia para ver o código dele">Inspecionar</button>
+      <button id="rerun" title="Rodar de novo"><span class="lbl">Rodar de novo</span><span aria-hidden="true"> ↻</span></button>
+    </div>
+    <div class="frame" id="frame">
+      <div class="alertbox" id="alertbox"></div>
+      <button class="strip" id="strip" aria-live="polite"></button>
+    </div>
+    <div class="dock" id="dock">
+      <div class="dh" role="tablist">
+        <button class="t" role="tab" id="d-log" data-d="log" aria-selected="true">Console<span class="cnt" id="nLog">0</span></button>
+        <button class="t" role="tab" id="d-err" data-d="err" aria-selected="false">Problemas<span class="cnt" id="nErr">0</span></button>
+        <span class="sp"></span>
+        <button class="sm" id="clear">Limpar</button>
+        <button class="sm" id="dockT" aria-expanded="false" aria-label="Abrir painel">▲</button>
+      </div>
+      <div class="db" id="db"></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB"></button></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SO='<'+'script>',SC='<'+'/script>';
+const KEY='editor-ao-vivo:v1';
+const LH=24,PAD=12;
+
+/* ---------- exemplos ---------- */
+const EX={
+contador:{html:`<main class="cartao">
+  <h1>Meu contador</h1>
+  <p>Você clicou <strong id="total">0</strong> vezes.</p>
+  <button id="botao">Clique aqui</button>
+</main>`,css:`body {
+  font-family: system-ui, sans-serif;
+  background: #fff4ef;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.cartao {
+  background: white;
+  padding: 24px 32px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  text-align: center;
+}
+
+h1 {
+  color: #ff4a1c;
+  margin-top: 0;
+}
+
+button {
+  font-size: 18px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #141414;
+  color: white;
+  cursor: pointer;
+}`,js:`// Pega os elementos do HTML pelo id
+const botao = document.querySelector('#botao');
+const total = document.querySelector('#total');
+
+let cliques = 0;
+
+botao.addEventListener('click', () => {
+  cliques = cliques + 1;
+  total.textContent = cliques;
+  console.log('Cliques até agora:', cliques);
+});`},
+perfil:{html:`<article class="perfil">
+  <div class="foto">AL</div>
+  <h2>Ana Lima</h2>
+  <p class="cargo">Contadora em Jaú</p>
+  <ul class="dados">
+    <li><span>Clientes</span> 48</li>
+    <li><span>Anos</span> 12</li>
+  </ul>
+</article>`,css:`body {
+  font-family: system-ui, sans-serif;
+  background: #141414;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.perfil {
+  width: 260px;
+  background: white;
+  border-radius: 20px;
+  padding: 28px;
+  text-align: center;
+}
+
+.foto {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #ff4a1c;
+  color: white;
+  font-size: 32px;
+  font-weight: bold;
+  display: grid;
+  place-items: center;
+}
+
+h2 {
+  margin: 0;
+}
+
+.cargo {
+  color: gray;
+  margin-top: 4px;
+}
+
+.dados {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  justify-content: space-around;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.dados span {
+  display: block;
+  font-size: 13px;
+  font-weight: normal;
+  color: gray;
+}`,js:`// Este exemplo usa só HTML e CSS.
+// Tente mudar as cores e os tamanhos no CSS.`},
+tarefas:{html:`<h1>Tarefas</h1>
+<form id="form">
+  <input id="campo" placeholder="Nova tarefa">
+  <button>Adicionar</button>
+</form>
+<ul id="lista"></ul>`,css:`body {
+  font-family: system-ui, sans-serif;
+  max-width: 420px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+}
+
+input {
+  flex: 1;
+  font-size: 16px;
+  padding: 8px;
+}
+
+li {
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.feita {
+  text-decoration: line-through;
+  color: gray;
+}`,js:`const form = document.querySelector('#form');
+const campo = document.querySelector('#campo');
+const lista = document.querySelector('#lista');
+
+form.addEventListener('submit', (evento) => {
+  evento.preventDefault(); // não deixa a página recarregar
+  if (campo.value.trim() === '') return;
+
+  const item = document.createElement('li');
+  item.textContent = campo.value;
+  item.addEventListener('click', () => item.classList.toggle('feita'));
+  lista.append(item);
+  campo.value = '';
+});`},
+erros:{html:`<h1 class="titulo">Ache os 4 erros</h1>
+<dvi class="caixa">
+  <p>Veja a aba Problemas embaixo da prévia.</p>
+</dvi>
+<p id="saida"></p>`,css:`.titulo {
+  colr: #ff4a1c;
+}
+
+.caixa {
+  width: 300;
+  padding: 16px;
+  background: #fff4ef;
+}`,js:`const titulo = document.querySelector('.titlo');
+titulo.textContent = 'Corrigi tudo!';`},
+branco:{html:``,css:``,js:``}
+};
+
+/* ---------- realce de sintaxe ---------- */
+function paint(src,re,cls){
+  let o='',last=0,m;re.lastIndex=0;
+  while((m=re.exec(src))){
+    if(!m[0]){re.lastIndex++;continue}
+    let g=1;while(g<m.length&&m[g]===undefined)g++;
+    const c=cls[g-1];
+    o+=esc(src.slice(last,m.index))+(typeof c==='function'?c(m):c?'<span class="'+c+'">'+esc(m[0])+'</span>':esc(m[0]));
+    last=re.lastIndex;
+  }
+  return o+esc(src.slice(last));
+}
+const RX_A=/("[^"]*"?|'[^']*'?)|([^\s=\/>"']+)|(\/?>)/g;
+const RX_H=new RegExp("(<!\\x2d\\x2d[\\s\\S]*?(?:\\x2d\\x2d>|$))|(<![a-zA-Z][^>]*>?)|(<\\/?[a-zA-Z][\\w-]*(?:[^<>\"']|\"[^\"]*\"?|'[^']*'?)*>?)|(&[#\\w]+;)","g");
+const tagPaint=m=>{const t=m[0],h=t.match(/^<\/?[\w-]+/)[0];return '<span class="k">'+esc(h)+'</span>'+paint(t.slice(h.length),RX_A,['s','a','k'])};
+const RX_C=/(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|'[^'\n]*'?)|([^{};\/\s][^{};\/]*?)(?=\s*\{)|([\w-]+)(?=\s*:[^{;}\n]*(?:[;}\n]|$))|(#[0-9a-fA-F]{3,8}\b|-?\d*\.?\d+(?:[a-z%]+)?)/g;
+const RX_J=/(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\[\s\S]|[^`\\])*`?)|\b(const|let|var|function|return|if|else|for|while|do|break|continue|new|class|this|true|false|null|undefined|typeof|of|in|await|async|switch|case|default|try|catch|finally|throw|import|export|from)\b|\b(\d+\.?\d*)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()/g;
+const HL={html:s=>paint(s,RX_H,['c','c',tagPaint,'n']),css:s=>paint(s,RX_C,['c','s','k','a','n']),js:s=>paint(s,RX_J,['c','s','k','n','f'])};
+
+/* ---------- utilidades ---------- */
+const lineAt=(s,p)=>{let n=1;for(let i=0;i<p&&i<s.length;i++)if(s.charCodeAt(i)===10)n++;return n};
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return d[a.length][b.length]}
+function near(w,list){let best=null,bd=9;for(const x of list){const d=lev(w,x);if(d<bd){bd=d;best=x}}return bd<=Math.max(1,Math.floor(w.length/3))?best:null}
+const short=s=>s.length>40?s.slice(0,38)+'…':s;
+const TAGS='html head body title meta link style script div span p a img ul ol li h1 h2 h3 h4 h5 h6 header footer main nav section article aside button input label form textarea select option table tr td th thead tbody br hr strong em b i small code pre blockquote figure figcaption video audio canvas svg iframe details summary'.split(' ');
+const PROPS='color background background-color background-image background-size border border-radius margin padding width height display flex flex-direction flex-wrap justify-content align-items align-content gap font-size font-family font-weight font-style line-height text-align text-decoration text-transform text-shadow position top left right bottom z-index opacity box-shadow transform transition animation cursor overflow grid-template-columns grid-template-rows max-width min-width min-height max-height letter-spacing list-style outline content float white-space vertical-align object-fit filter margin-top margin-bottom margin-left margin-right padding-top padding-bottom padding-left padding-right border-color border-width border-style visibility user-select pointer-events aspect-ratio inset place-items box-sizing'.split(' ');
+const COLORS='red blue green black white gray grey orange yellow purple pink brown transparent navy teal tomato gold silver'.split(' ');
+const VOID=new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
+const OPT=new Set('html head body p li td th tr option dt dd tbody thead tfoot colgroup'.split(' '));
+const RAW=new Set(['script','style','textarea','title']);
+
+/* ---------- HTML: marca elementos e procura problemas ---------- */
+function scanHTML(src){
+  const els=[],iss=[],stack=[];let out='',last=0,m,svg=0;
+  const re=new RegExp("<!\\x2d\\x2d[\\s\\S]*?(?:\\x2d\\x2d>|$)|<![^>]*>|<\\/([a-zA-Z][\\w-]*)\\s*>|<([a-zA-Z][\\w-]*)((?:[^<>\"']|\"[^\"]*\"|'[^']*')*?)(\\/?)>","g");
+  while((m=re.exec(src))){
+    if(m[0].startsWith('<!\x2d\x2d')&&!m[0].endsWith('\x2d\x2d>')){iss.push({pane:'html',line:lineAt(src,m.index),kind:'err',title:'Comentário sem fechamento',hint:'Um comentário começa com <!'+'\x2d\x2d e precisa terminar com \x2d\x2d>. Sem isso, todo o resto da página some.'});continue}
+    if(m[2]){
+      const name=m[2].toLowerCase(),id=els.length,el={name,start:m.index,end:-1,id};
+      els.push(el);
+      const at=m.index+1+m[2].length;
+      out+=src.slice(last,at)+' data-ed="'+id+'"';last=at;
+      if(!svg&&!name.includes('-')&&!TAGS.includes(name)&&document.createElement(name) instanceof HTMLUnknownElement){
+        const g=near(name,TAGS);
+        iss.push({pane:'html',line:lineAt(src,m.index),kind:'err',title:'A tag <'+name+'> não existe',hint:g?'Você quis dizer <'+g+'>?':'Confira se o nome da tag está escrito certo.'});
+      }
+      if(name==='svg'&&!m[4])svg++;
+      if(VOID.has(name)||m[4])el.end=re.lastIndex;
+      else if(RAW.has(name)){
+        const c=new RegExp('<\\/'+name+'\\s*>','ig');c.lastIndex=re.lastIndex;const r=c.exec(src);
+        if(r){el.end=r.index+r[0].length;if(name==='script'&&r.index>re.lastIndex){const cs=re.lastIndex;out+=src.slice(last,cs)+protect(src.slice(cs,r.index),'html',lineAt(src,cs));last=r.index}re.lastIndex=el.end}
+        else{el.end=src.length;re.lastIndex=src.length;iss.push({pane:'html',line:lineAt(src,m.index),kind:'err',title:'A tag <'+name+'> foi aberta e não foi fechada',hint:'Falta o </'+name+'> no fim desse bloco.'})}
+      }else stack.push(el);
+    }else if(m[1]){
+      const name=m[1].toLowerCase();
+      if(name==='svg'&&svg)svg--;
+      let k=stack.length-1;while(k>=0&&stack[k].name!==name)k--;
+      if(k<0){
+        iss.push({pane:'html',line:lineAt(src,m.index),kind:'err',title:VOID.has(name)?'A tag <'+name+'> não se fecha':'</'+name+'> fecha algo que não foi aberto',hint:VOID.has(name)?'<'+name+'> é uma tag sem fechamento. Apague o </'+name+'>.':'Confira se a abertura <'+name+'> está escrita igual, ou se essa linha está sobrando.'});
+      }else{
+        while(stack.length-1>k){const u=stack.pop();u.end=m.index;if(!OPT.has(u.name))iss.push({pane:'html',line:lineAt(src,u.start),kind:'err',title:'<'+u.name+'> não foi fechada antes de </'+name+'>',hint:'Coloque </'+u.name+'> antes de fechar o </'+name+'>. As tags fecham na ordem contrária em que abriram.'})}
+        stack.pop().end=re.lastIndex;
+      }
+    }
+  }
+  out+=src.slice(last);
+  for(const u of stack){u.end=src.length;if(!OPT.has(u.name))iss.push({pane:'html',line:lineAt(src,u.start),kind:'err',title:'<'+u.name+'> foi aberta e não foi fechada',hint:'Falta o </'+u.name+'> no lugar onde esse bloco termina.'})}
+  return {out,els,iss};
+}
+
+/* ---------- CSS: procura problemas ---------- */
+function checkCSS(src){
+  const iss=[],add=(p,title,hint)=>iss.push({pane:'css',line:lineAt(src,p),kind:'err',title,hint});
+  const blank=m=>m.replace(/[^\n]/g,' ');
+  const cl=src.replace(/\/\*[\s\S]*?(\*\/|$)/g,blank).replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,m=>m[0]+blank(m.slice(1,-1))+m.slice(-1)).replace(/url\(([^)]*)\)/gi,(m,u)=>'url('+blank(u)+')');
+  const st=[];
+  for(let i=0;i<cl.length;i++){if(cl[i]==='{')st.push(i);else if(cl[i]==='}'){if(st.length)st.pop();else add(i,'Tem uma chave } sobrando','Ela fecha um bloco que não foi aberto. Apague ou confira o bloco de cima.')}}
+  for(const p of st)add(p,'Faltou fechar a chave {','Esse bloco precisa terminar com }.');
+  for(let i=0;i<cl.length;i++){
+    if(cl[i]!=='{')continue;
+    let s=i-1;while(s>=0&&!'{};'.includes(cl[s]))s--;
+    const sel=cl.slice(s+1,i).trim();
+    let e=i+1;while(e<cl.length&&cl[e]!=='{'&&cl[e]!=='}')e++;
+    if(cl[e]==='{')continue;
+    if(sel.startsWith('@')&&!/^@(media|supports)/i.test(sel))continue;
+    if(!sel){add(i,'Bloco sem seletor','Antes do { diga em quem o estilo vale, como p, .classe ou #id.');continue}
+    let p=i+1;
+    for(const part of cl.slice(i+1,e).split(';')){
+      const off=p;p+=part.length+1;const t=part.trim();if(!t)continue;
+      const at=off+part.indexOf(t),k=t.indexOf(':');
+      if(k<0){add(at,'Faltaram os dois-pontos em "'+short(t)+'"','Cada estilo é escrito assim: propriedade: valor; por exemplo color: red;');continue}
+      const prop=t.slice(0,k).trim().toLowerCase(),val=t.slice(k+1).trim().replace(/\s*!important$/i,'');
+      if(!prop||prop.startsWith('-'))continue;
+      if(!/^[a-z-]+$/.test(prop)){add(at,'"'+short(prop)+'" não é um nome de propriedade','Nomes de propriedade usam só letras e hífen, como font-size.');continue}
+      if(!CSS.supports(prop,'inherit')){const g=near(prop,PROPS);add(at,'A propriedade "'+prop+'" não existe',(g?'Você quis dizer '+g+'? ':'Confira se o nome está escrito certo. ')+'Se o nome estiver certo, este navegador é que não reconhece essa propriedade.');continue}
+      if(!val){add(at,'"'+prop+'" está sem valor','Depois dos dois-pontos vem o valor, por exemplo '+prop+': ...;');continue}
+      if(/var\(|env\(|attr\(/i.test(val))continue;
+      if(CSS.supports(prop,val))continue;
+      let hint='Esse valor não serve para essa propriedade.';
+      if(/:/.test(val))hint='Parece que faltou um ponto e vírgula ( ; ) no fim desta linha.';
+      else if(/^-?\d*\.?\d+$/.test(val)&&CSS.supports(prop,val+'px'))hint='Faltou a unidade. Tente '+val+'px.';
+      else if(/^-?\d*\.?\d+\s+[a-z%]+$/.test(val))hint='Não pode ter espaço entre o número e a unidade. Escreva junto, como 10px.';
+      else if(/^[a-z]+$/.test(val)&&/color|background/.test(prop)){const g=near(val,COLORS);if(g)hint='Você quis dizer '+g+'?'}
+      add(at,'O valor "'+short(val)+'" não vale para '+prop,hint);
+    }
+  }
+  return iss;
+}
+
+/* ---------- JS: proteção contra laço infinito ---------- */
+let LOOPS=[];
+/* guarda contra laço infinito: cada laço chama __g(id) a cada volta; se ele roda sem pausa por ~1 s, para */
+function protect(src,pane,base){
+  const L=src.length,ins=[];let i=0;
+  const isId=c=>!!c&&/[\w$]/.test(c);
+  const skip=k=>{const q=src[k];k++;while(k<L&&src[k]!==q){if(src[k]==='\\')k++;k++}return k+1};
+  const next=p=>{for(;;){while(p<L&&/\s/.test(src[p]))p++;if(src[p]==='/'&&src[p+1]==='/'){while(p<L&&src[p]!=='\n')p++;continue}if(src[p]==='/'&&src[p+1]==='*'){const e=src.indexOf('*/',p+2);p=e<0?L:e+2;continue}return p}};
+  const close=(q,a='(',b=')')=>{let d=0,k=q;while(k<L){const c=src[k];if(c==='"'||c==="'"||c==='`'){k=skip(k);continue}if(c==='/'&&src[k+1]==='/'){while(k<L&&src[k]!=='\n')k++;continue}if(c==='/'&&src[k+1]==='*'){const e=src.indexOf('*/',k+2);k=e<0?L:e+2;continue}if(c===a)d++;else if(c===b){d--;if(!d)return k}k++}return -1};
+  const tails=new Set();
+  while(i<L){
+    const c=src[i],c2=src[i+1];
+    if(c==='/'&&c2==='/'){while(i<L&&src[i]!=='\n')i++;continue}
+    if(c==='/'&&c2==='*'){const e=src.indexOf('*/',i+2);i=e<0?L:e+2;continue}
+    if(c==='"'||c==="'"||c==='`'){i=skip(i);continue}
+    if(isId(c)){
+      let j=i;while(j<L&&isId(src[j]))j++;
+      const w=src.slice(i,j);
+      if((w==='for'||w==='while'||w==='do')&&!isId(src[i-1])&&src[i-1]!=='.'){
+        const id=LOOPS.length,g='if(__g('+id+'))break;';let at=-1,t='';
+        const q=next(j);
+        if(tails.has(i)){i=j;continue}
+        if(w==='do'){if(src[q]==='{'){at=q+1;t=g;const e=close(q,'{','}');if(e>0)tails.add(next(e+1))}}
+        else if(src[q]==='('){const r=close(q);if(r>0){const s=next(r+1);if(src[s]==='{'){at=s+1;t=g}else if(s<L&&!');}'.includes(src[s])){at=r+1;t=' '+g.slice(0,-1)+';else '}}}
+        if(at>0){LOOPS.push({pane,line:base+lineAt(src,i)-1});ins.push([at,t])}
+      }
+      i=j;continue;
+    }
+    i++;
+  }
+  ins.sort((a,b)=>a[0]-b[0]);let o='',last=0;for(const [p,t] of ins){o+=src.slice(last,p)+t;last=p}
+  return o+src.slice(last);
+}
+
+/* ---------- explicações dos erros de JS ---------- */
+function explain(raw){
+  const m=raw.replace(/^Uncaught\s+/,'').replace(/^\w*Error:\s*/,'');
+  const v=r=>r.slice(1).find(x=>x!==undefined)||'';
+  let r;
+  if(/is not a valid selector|did not match the expected pattern|An invalid or illegal string was specified|is not a valid CSS selector/.test(m))return ['Seletor inválido','O texto dentro do querySelector não é um seletor válido. Use ponto para classe (.nome), # para id (#nome) ou o nome da tag (p, div). Não pode começar com número nem ter espaço sobrando.'];
+  if(/JSON/.test(m)&&/Unexpected|parse|Expected|JSON\.parse|valid JSON/.test(m))return ['Texto em JSON inválido','O JSON.parse recebeu um texto que não está no formato JSON. Confira aspas duplas nos nomes e vírgulas sobrando.'];
+  if((r=m.match(/Invalid character '?(.)'?/))&&/[“”‘’]/.test(r[1]))return ['Aspas curvas no código','O código usa aspas curvas “ ” ou ‘ ’, que vêm de textos copiados. Troque por aspas retas " ou \'.'];
+  if((r=m.match(/can't access property "?([\w$]+)"?, (.+?) is (null|undefined)/))){return r[3]==='null'?['Tentou usar algo vazio (null)','"'+r[2]+'" está vazio. Quase sempre é um querySelector que não achou o elemento: confira o seletor (ponto para classe, # para id).']:['Tentou usar algo sem valor (undefined)','"'+r[2]+'" ainda não tem valor. Confira o nome e se ela recebeu um valor antes desta linha.']}
+  if(/Cannot convert undefined or null to object/.test(m))return ['Tentou usar algo vazio','Uma função como Object.keys recebeu null ou undefined. Confira se a variável tem valor.'];
+  if(/not of type 'Node'|parameter 1 is not of type|does not implement interface Node|must be an instance of Node/.test(m))return ['Isso não é um elemento','Funções como appendChild e append precisam de um elemento, como o resultado de document.createElement. Talvez você passou um texto ou algo vazio.'];
+  if(/Invalid array length/.test(m))return ['Tamanho de lista inválido','Uma lista (array) foi criada com tamanho negativo ou enorme. Confira o número usado em new Array(...).'];
+  if(/Right side of assignment cannot be destructured|cannot destructure|Cannot destructure/i.test(m))return ['Não deu para desmontar o valor','Você usou const { a } = algo ou [a] = algo, mas "algo" está vazio (null ou undefined).'];
+  if(/^([\w$.\[\]'"()]+) is null$/.test(m)){return ['Tentou usar algo vazio (null)','Quase sempre é um querySelector ou getElementById que não achou o elemento. Confira se o seletor bate com o HTML: ponto para classe (.nome), # para id (#nome).']}
+  if((r=m.match(/^([\w$]+) is not defined|Can't find variable: ([\w$]+)/))){const n=v(r);return ['"'+n+'" não existe','Não achei variável ou função chamada '+n+'. Confira se o nome está igual (maiúsculas contam) e se você criou com let, const ou function antes de usar.']}
+  if((r=m.match(/Cannot access '([\w$]+)' before initialization|access uninitialized variable|can't access lexical declaration '([\w$]+)'/))){const n=v(r);return ['Usou '+(n?'"'+n+'"':'uma variável')+' antes de criar','A variável é usada numa linha acima da linha em que ela é criada com let ou const. Mova a criação para antes do uso.']}
+  if((r=m.match(/Cannot (?:read|set) propert(?:y|ies) of null|null is not an object|^([\w$.\[\]]+) is null|Cannot set properties of null/))){const ev=(m.match(/evaluating '([^']+)'/)||m.match(/(?:reading|setting) '([^']+)'/)||[])[1];return ['Tentou usar algo vazio (null)','Quase sempre é um querySelector ou getElementById que não achou o elemento. Confira se o seletor bate com o HTML: ponto para classe (.nome), # para id (#nome).'+(ev?' Aconteceu em: '+ev+'.':'')]}
+  if((r=m.match(/Cannot (?:read|set) propert(?:y|ies) of undefined|undefined is not an object|^([\w$.\[\]]+) is undefined/))){return ['Tentou usar algo sem valor (undefined)','Uma variável ou propriedade ainda não tem valor. Confira o nome, e se ela recebeu um valor antes desta linha.']}
+  if((r=m.match(/([\w$.\[\]'"]+) is not a function/))){return ['"'+r[1]+'" não é uma função','Você colocou ( ) depois de algo que não é função. Confira se o nome está escrito certo, como addEventListener, querySelector ou toUpperCase.']}
+  if(/Assignment to constant variable|invalid assignment to const|Attempted to assign to readonly property\.?$/.test(m)&&!/of object|frozen/.test(m))return ['Tentou mudar uma const','Uma variável criada com const não pode receber outro valor. Se ela precisa mudar, troque const por let.'];
+  if((r=m.match(/Identifier '([\w$]+)' has already been declared|declare a (?:let|const) variable twice: '([\w$]+)'|redeclaration of (?:let|const) ([\w$]+)/))){return ['"'+v(r)+'" foi criada duas vezes','Use let ou const só uma vez para cada nome. Depois, apenas mude o valor sem repetir a palavra.']}
+  if(/Maximum call stack|too much recursion/.test(m))return ['A função não para de chamar a si mesma','Uma função está chamando ela mesma sem fim. Confira a condição que deveria fazer ela parar.'];
+  if(/is not iterable/.test(m))return ['Não dá para percorrer isso','for...of só funciona com listas (arrays) e parecidos. Confira se a variável é mesmo uma lista.'];
+  if(/is not a constructor/.test(m))return ['Usou new com algo que não é classe','A palavra new só funciona com classes e construtores, como new Date().'];
+  if((r=m.match(/Unexpected token '?([)}\]])'?/))){return ['Tem um '+r[1]+' sobrando','Esse '+r[1]+' fecha algo que não foi aberto, ou falta alguma coisa antes dele.']}
+  if(/missing \) after argument list|Unexpected end of input|Unexpected EOF|end of script|expected '\)'|Expected '\)'|missing } /.test(m))return ['Falta fechar alguma coisa','Algum parêntese ( ), chave { } ou colchete [ ] abriu e não fechou. Conte os pares perto da linha indicada.'];
+  if(/Invalid or unexpected token|Unterminated|unterminated|illegal character|ILLEGAL/.test(m))return ['Caractere inesperado','Provavelmente uma aspa não foi fechada, ou entrou um caractere estranho, como aspas curvas “ ” copiadas de outro lugar.'];
+  if(/Unexpected|SyntaxError|expected expression|missing/.test(raw))return ['O navegador não entendeu esta linha','Pode faltar uma vírgula, um ponto, um parêntese ou um operador, ou ter uma palavra a mais.'];
+  if(/^Script error\.?$/.test(m)||/^Uncaught$/.test(raw))return ['Erro num script externo','Um script carregado de outro site deu erro, e o navegador não mostra os detalhes.'];
+  if(!/Error|error|Exception/.test(raw)&&!/^[A-Z][a-z]+ [a-z]/.test(m)&&raw.length<200)return ['Erro lançado pelo código: '+short(m),'Um throw do seu código (ou de uma biblioteca) parou o programa com essa mensagem.'];
+  return ['Erro no JavaScript','Leia a mensagem original abaixo e confira a linha indicada.'];
+}
+
+/* ---------- script que roda dentro da prévia ---------- */
+function helperFn(){
+  var P=function(d){d.__ed=1;try{parent.postMessage(d,'*');}catch(x){}};
+  var F=function(v,d){
+    d=d||0;
+    if(typeof v==='string')return d?JSON.stringify(v):v;
+    if(v===undefined)return 'undefined';
+    if(v===null)return 'null';
+    if(typeof v==='function')return 'função '+(v.name||'')+'()';
+    if(typeof v!=='object')return String(v);
+    try{
+      if(v instanceof Element){var s='<'+v.tagName.toLowerCase();if(v.id)s+=' id="'+v.id+'"';if(typeof v.className==='string'&&v.className)s+=' class="'+v.className+'"';return s+'>';}
+      if(v instanceof Error)return v.name+': '+v.message;
+      if(d>2)return Array.isArray(v)?'[…]':'{…}';
+      if(Array.isArray(v))return '['+v.slice(0,50).map(function(x){return F(x,d+1);}).join(', ')+(v.length>50?', …':'')+']';
+      var k=Object.keys(v).slice(0,30);
+      return '{'+k.map(function(n){return n+': '+F(v[n],d+1);}).join(', ')+'}';
+    }catch(x){return String(v);}
+  };
+  ['log','info','warn','error','debug'].forEach(function(k){var o=console[k];console[k]=function(){P({t:'log',k:k,a:[].map.call(arguments,function(x){return F(x);}).join(' ')});try{o.apply(console,arguments);}catch(x){}};});
+  window.addEventListener('error',function(e){
+    var g=e.target;
+    if(g&&g!==window&&g.tagName){P({t:'res',tag:g.tagName.toLowerCase(),src:g.getAttribute('src')||g.getAttribute('href')||''});return;}
+    P({t:'err',m:e.message||'Erro',l:e.lineno||0,f:e.filename||''});
+  },true);
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason;P({t:'err',m:(r&&r.message)||String(r),l:0,f:''});});
+  window.alert=function(m){P({t:'log',k:'alert',a:F(m===undefined?'':m)});};
+  window.confirm=function(m){P({t:'log',k:'warn',a:'confirm() não abre janela na prévia. Respondi true (OK).'});return true;};
+  window.prompt=function(m){P({t:'log',k:'warn',a:'prompt() não abre janela na prévia. Use um <input> na página.'});return '';};
+  var M=new WeakMap(),A=[],seen={},on=false,box=null,cap=null,cur=null;
+  window.__edStrip=function(){var a=document.querySelectorAll('[data-ed]');for(var i=0;i<a.length;i++){var n=+a[i].getAttribute('data-ed');M.set(a[i],n);A[n]=a[i];a[i].removeAttribute('data-ed');}};
+  var st={},lt={};
+  window.__g=function(id){var t=Date.now();if(!st[id]||t-lt[id]>50)st[id]=t;lt[id]=t;if(t-st[id]>900){if(!seen[id]){seen[id]=1;P({t:'loop',id:id});}st[id]=0;return true;}return false;};
+  var Mem=function(){var d={};return {getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},setItem:function(k,v){d[String(k)]=String(v);},removeItem:function(k){delete d[String(k)];},clear:function(){d={};},key:function(i){return Object.keys(d)[i]||null;},get length(){return Object.keys(d).length;}};};
+  ['localStorage','sessionStorage'].forEach(function(n){var ok=false;try{ok=!!window[n];}catch(x){}if(!ok){try{Object.defineProperty(window,n,{value:Mem(),configurable:true});}catch(x){}}});
+  var own=function(el){while(el&&!M.has(el))el=el.parentElement;return el;};
+  var mark=function(el){
+    cur=el;
+    if(!box){box=document.createElement('ed-marca');box.style.cssText='display:block;position:fixed;pointer-events:none;z-index:2147483647;outline:2px solid #ff4a1c;background:rgba(255,74,28,.12);border-radius:2px';cap=document.createElement('ed-nome');cap.style.cssText='display:block;position:absolute;left:-2px;background:#ff4a1c;color:#fff;font:600 12px/20px system-ui,sans-serif;padding:0 6px;border-radius:4px;white-space:nowrap';box.appendChild(cap);}
+    if(!el||!el.isConnected){if(box.parentNode)box.parentNode.removeChild(box);return;}
+    var r=el.getBoundingClientRect();
+    box.style.left=r.left+'px';box.style.top=r.top+'px';box.style.width=r.width+'px';box.style.height=r.height+'px';
+    cap.textContent=el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(typeof el.className==='string'&&el.className.trim()?'.'+el.className.trim().split(/\s+/).join('.'):'');
+    cap.style.top=r.top<24?'100%':'-22px';
+    (document.body||document.documentElement).appendChild(box);
+  };
+  var rules=function(el){
+    var out=[];
+    var walk=function(list){for(var i=0;i<list.length;i++){var r=list[i];try{if(r.selectorText){if(el.matches(r.selectorText)&&out.indexOf(r.selectorText)<0)out.push(r.selectorText);}else if(r.cssRules&&(!r.media||matchMedia(r.media.mediaText).matches))walk(r.cssRules);}catch(x){}}};
+    for(var i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules);}catch(x){}}
+    return out.slice(0,12);
+  };
+  document.addEventListener('pointermove',function(e){if(on&&e.pointerType==='mouse'&&e.target&&e.target.nodeType===1)mark(e.target);},true);
+  var block=function(e){if(on){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}};
+  document.addEventListener('pointerdown',function(e){
+    if(!on)return;block(e);
+    var t=e.target;if(!t||t.nodeType!==1)return;
+    mark(t);var o=own(t);
+    P({t:'pick',id:o?M.get(o):-1,js:o!==t,tag:t.tagName.toLowerCase(),idn:t.id||'',cls:typeof t.className==='string'?t.className.trim():'',rules:rules(t)});
+  },true);
+  ['mousedown','focusin'].forEach(function(n){document.addEventListener(n,function(e){if(on&&n!=='focusin')block(e);if(on&&n==='focusin'&&e.target&&e.target.blur)e.target.blur();},{capture:true,passive:false});});
+  document.addEventListener('click',function(e){
+    if(on){block(e);return;}
+    var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+    if(a){var h=a.getAttribute('href')||'';if(h&&h.charAt(0)!=='#'&&!/^javascript:/i.test(h)){e.preventDefault();P({t:'log',k:'info',a:'Link para '+h+'. Links não abrem dentro da prévia.'});}}
+  },true);
+  document.addEventListener('submit',function(e){if(!e.defaultPrevented){e.preventDefault();P({t:'log',k:'info',a:'O formulário foi enviado. Na prévia a página não recarrega; trate o envio no JavaScript com evento.preventDefault().'});}});
+  window.addEventListener('scroll',function(){if(on&&cur)mark(cur);},true);
+  window.addEventListener('message',function(e){
+    var d=e.data;if(!d||!d.__ed)return;
+    if(d.t==='inspect'){on=!!d.on;document.documentElement.style.cursor=on?'crosshair':'';if(!on)mark(null);}
+    if(d.t==='show'&&on){mark(A[d.id]||null);}
+  });
+  P({t:'ready'});
+}
+const HELPER='('+helperFn.toString().replace(/\s*\n\s*/g,' ')+')();';
+
+/* ---------- estado ---------- */
+const S={html:'',css:'',js:'',tab:'html',insp:false,dock:'log'};
+let logs=[],run=[],stat={html:[],css:[]},R=null,scan=null,cur=null,pending=null,undoEx=null,pick=null;
+
+function load(){
+  let d=null;
+  try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(!d&&window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.html!==undefined)d=window.claude.hot.data;
+  if(!d||typeof d.html!=='string')d=Object.assign({tab:'html'},EX.contador);
+  S.html=d.html;S.css=d.css||'';S.js=d.js||'';S.tab=['html','css','js'].includes(d.tab)?d.tab:'html';
+}
+let saveT;
+function saveNow(){clearTimeout(saveT);try{localStorage.setItem(KEY,JSON.stringify({html:S.html,css:S.css,js:S.js,tab:S.tab}))}catch(e){}}
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,300)}
+addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({html:S.html,css:S.css,js:S.js,tab:S.tab}))}catch(e){}
+
+/* ---------- editores ---------- */
+const ED={};
+function makeEd(p){
+  const box=document.createElement('div');box.className='ed';box.id='ed-'+p;
+  box.innerHTML='<div class="view" aria-hidden="true"><div class="inner"><div class="bands"></div><pre></pre></div><div class="gut"></div></div><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Código '+p.toUpperCase()+'. Tab recua o texto; para sair do editor, aperte Esc e depois Tab."></textarea>';
+  $('#eds').append(box);
+  const e={p,box,ta:box.querySelector('textarea'),inner:box.querySelector('.inner'),pre:box.querySelector('pre'),bands:box.querySelector('.bands'),gut:box.querySelector('.gut'),err:new Set(),marks:[],escTab:false};
+  e.ta.id='code-'+p;
+  e.ta.value=S[p];
+  e.ta.addEventListener('input',()=>{S[p]=e.ta.value;S.safe=false;if(p==='html'&&pick)clearPick();paintEd(e);sync(e);save();schedule()});
+  e.ta.addEventListener('scroll',()=>sync(e));
+  e.ta.addEventListener('beforeinput',ev=>{if(ev.data&&/[“”‘’]/.test(ev.data)&&/^insert/.test(ev.inputType||'')){ev.preventDefault();ins(ev.data.replace(/[“”]/g,'"').replace(/[‘’]/g,"'"))}});
+  e.ta.addEventListener('keydown',ev=>keys(e,ev));
+  if(p==='html')['click','keyup'].forEach(t=>e.ta.addEventListener(t,()=>caretShow(e)));
+  ED[p]=e;paintEd(e);
+}
+function sync(e){
+  e.inner.style.transform='translate('+(-e.ta.scrollLeft)+'px,'+(-e.ta.scrollTop)+'px)';
+  e.gut.style.transform='translateY('+(-e.ta.scrollTop)+'px)';
+}
+function paintEd(e){
+  const v=e.ta.value;
+  e.pre.innerHTML=HL[e.p](v)+'\n';
+  const n=v.split('\n').length;let g='';
+  for(let i=1;i<=n;i++)g+=e.err.has(i)?'<div class="e">'+i+'</div>':'<div>'+i+'</div>';
+  e.gut.innerHTML=g;
+  e.bands.innerHTML=e.marks.map(b=>'<div class="band '+b.cls+'" style="top:'+(PAD+(b.from-1)*LH)+'px;height:'+((b.to-b.from+1)*LH)+'px"></div>').join('');
+}
+function ins(t){
+  const ta=ED[S.tab].ta;ta.focus();
+  let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(x){}
+  if(!ok){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}
+}
+function keys(e,ev){
+  const ta=e.ta;
+  if(ev.key==='Escape'){e.escTab=true;return}
+  if(ev.key==='Tab'&&!ev.metaKey&&!ev.ctrlKey&&!ev.altKey){
+    if(e.escTab){e.escTab=false;return}
+    ev.preventDefault();
+    const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+    if(!ev.shiftKey&&!v.slice(a,b).includes('\n')){ins('  ');return}
+    const ls=v.lastIndexOf('\n',a-1)+1,le=b>a&&v[b-1]==='\n'?b-1:(v.indexOf('\n',b)<0?v.length:v.indexOf('\n',b));
+    const block=v.slice(ls,le),nb=block.split('\n').map(l=>ev.shiftKey?l.replace(/^ {1,2}|^\t/,''):'  '+l).join('\n');
+    if(nb===block)return;
+    ta.setSelectionRange(ls,le);ins(nb);ta.setSelectionRange(ls,ls+nb.length);
+    return;
+  }
+  e.escTab=false;
+  if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();toast('O código é salvo sozinho neste aparelho.');return}
+  if(ev.key==='Enter'&&!ev.isComposing&&!ev.shiftKey&&!ev.metaKey&&!ev.ctrlKey){
+    const v=ta.value,s=ta.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,before=v.slice(ls,s),indent=before.match(/^[ \t]*/)[0],t=before.trimEnd();
+    let extra='';
+    if(/[{(\[]$/.test(t))extra='  ';
+    else{const m=t.match(/<([a-zA-Z][\w-]*)[^<>]*>$/);if(m&&!VOID.has(m[1].toLowerCase())&&!t.includes('</'+m[1])&&!t.endsWith('/>'))extra='  '}
+    ev.preventDefault();ins('\n'+indent+extra);
+  }
+}
+const SYM=['<','>','/','=','"',"'",'{','}','(',')',';',':','.','#','-','!'];
+$('#sym').innerHTML=SYM.map(c=>'<button type="button" data-c="'+esc(c)+'" aria-label="Inserir '+esc(c)+'">'+esc(c)+'</button>').join('');
+$('#sym').addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))ev.preventDefault()});
+$('#sym').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)ins(b.dataset.c)});
+
+function setTab(p){
+  S.tab=p;
+  for(const k in ED)ED[k].box.classList.toggle('on',k===p);
+  document.querySelectorAll('#tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p?'true':'false'));
+  sync(ED[p]);save();
+}
+$('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[role=tab]');if(b)setTab(b.dataset.p)});
+function goLine(p,line){
+  setTab(p);const e=ED[p];
+  e.ta.scrollTop=Math.max(0,(line-4)*LH);sync(e);
+  const v=e.ta.value;let pos=0;for(let i=1;i<line;i++){const k=v.indexOf('\n',pos);if(k<0)break;pos=k+1}
+  if(matchMedia('(pointer:fine)').matches){e.ta.focus({preventScroll:true});e.ta.setSelectionRange(pos,pos);e.ta.scrollTop=Math.max(0,(line-4)*LH);sync(e)}
+}
+
+/* ---------- rodar a prévia ---------- */
+let runT;
+function schedule(){clearTimeout(runT);runT=setTimeout(go,450)}
+function go(){
+  clearTimeout(runT);
+  LOOPS=[];
+  scan=scanHTML(S.html);
+  stat.html=scan.iss;stat.css=checkCSS(S.css);
+  const prot=S.safe?'':protect(S.js,'js',1).replace(/<\/script/gi,'<\\/script').replace(/<!\x2d\x2d/g,'<\\x21\x2d\x2d');
+  let doc='',ln=1;
+  const add=s=>{doc+=s;for(let i=0;i<s.length;i++)if(s.charCodeAt(i)===10)ln++};
+  add('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+SO+HELPER+SC+'<style>\n');
+  add(S.css.replace(/<\/style/gi,'<\\/style')+'\n</style></head><body>\n');
+  const hs=ln;add(scan.out);
+  add('\n'+SO+'__edStrip()'+SC+SO+'\n');
+  const js=ln;add(prot);add('\n'+SC+'</body></html>');
+  R={htmlStart:hs,htmlLines:S.html.split('\n').length,jsStart:js,jsLines:S.js.split('\n').length,els:scan.els,loops:LOOPS};
+  logs=[];run=[];
+  if(S.safe)run.push({pane:'js',line:0,kind:'err',title:'O último código travou a prévia',hint:'Por segurança, desliguei o JavaScript desta vez. Corrija o laço ou a parte que trava e toque em Rodar de novo.'});
+  if(pending)pending.remove();
+  const f=document.createElement('iframe');f.className='pending';f.title='Prévia da página';
+  f.setAttribute('sandbox',S.safe?'':'allow-scripts allow-forms');
+  pending=f;
+  try{localStorage.setItem(KEY+':rodando','1')}catch(e){}
+  f.addEventListener('load',()=>{try{localStorage.removeItem(KEY+':rodando')}catch(e){}if(pending!==f)return;if(cur)cur.remove();cur=f;pending=null;f.classList.remove('pending');flash()});
+  f.srcdoc=doc;
+  $('#frame').prepend(f);
+  render();
+}
+function flash(){const l=$('#live');l.classList.add('go');setTimeout(()=>l.classList.remove('go'),400)}
+const srcWin=()=>pending?pending.contentWindow:cur&&cur.contentWindow;
+
+function where(l){
+  if(!R||!l)return null;
+  if(l>=R.jsStart)return {pane:'js',line:Math.min(l-R.jsStart+1,R.jsLines)};
+  if(l>=R.htmlStart&&l<R.htmlStart+R.htmlLines)return {pane:'html',line:l-R.htmlStart+1};
+  return null;
+}
+function addRun(it){if(!run.some(x=>x.title===it.title&&x.line===it.line&&x.pane===it.pane))run.push(it)}
+addEventListener('message',ev=>{
+  const d=ev.data;if(!d||d.__ed!==1||ev.source!==srcWin())return;
+  if(d.t==='ready'){ev.source.postMessage({__ed:1,t:'inspect',on:S.insp},'*');return}
+  if(d.t==='log'){logs.push({k:d.k,a:String(d.a)});if(logs.length>300)logs.shift();if(d.k==='alert')showAlert(String(d.a));render();return}
+  if(d.t==='err'){
+    const ext=/^https?:/.test(d.f||'');const w=ext?null:where(d.l);const [title,hint]=explain(String(d.m));
+    addRun({pane:w?w.pane:'js',line:w?w.line:0,kind:'err',title,hint:ext?hint+' (o erro veio de um script de fora: '+d.f+')':hint,raw:String(d.m)});
+    logs.push({k:'error',a:String(d.m)+(w?' (linha '+w.line+')':'')});render();return;
+  }
+  if(d.t==='loop'){const L=R&&R.loops[d.id]||{pane:'js',line:0};addRun({pane:L.pane,line:L.line,kind:'err',title:'Laço que não termina',hint:'Parei este for/while depois de 1 segundo. A condição precisa ficar falsa em algum momento: confira se a variável do laço muda a cada volta.'});render();return}
+  if(d.t==='res'){
+    const p=S.html.indexOf(d.src);const line=p>=0?lineAt(S.html,p):0;
+    const web=/^(https?:)?\/\//.test(d.src);
+    const hint=d.tag==='script'?'Scripts de fora só carregam de cdnjs.cloudflare.com, cdn.jsdelivr.net e unpkg.com. Confira o endereço.':web?'Imagens e arquivos de outros sites não carregam nesta prévia, por segurança. Use um emoji, uma cor ou forma em CSS, ou uma imagem no formato data:.':'Confira o endereço do arquivo. Aqui não há pasta de arquivos, então caminhos como imagem.png não existem.';
+    addRun({pane:'html',line,kind:'warn',title:'Não carregou: <'+d.tag+'> '+short(d.src),hint});render();return;
+  }
+  if(d.t==='pick')onPick(d);
+});
+
+/* ---------- inspecionar ---------- */
+function setInsp(on){
+  S.insp=on;$('#insp').setAttribute('aria-pressed',on?'true':'false');
+  const w=srcWin();if(w)w.postMessage({__ed:1,t:'inspect',on},'*');
+  if(on)toast('Toque num elemento da prévia para ver o código dele.');
+}
+$('#insp').addEventListener('click',()=>setInsp(!S.insp));
+function clearPick(){pick=null;ED.html.marks=ED.html.marks.filter(b=>b.cls!=='pick');ED.css.marks=ED.css.marks.filter(b=>b.cls!=='pick');paintEd(ED.html);paintEd(ED.css);$('#info').classList.remove('on')}
+function onPick(d){
+  const el=R&&R.els[d.id];
+  ED.css.marks=ED.css.marks.filter(b=>b.cls!=='pick');paintEd(ED.css);
+  const tag='<'+d.tag+(d.idn?' id="'+d.idn+'"':'')+(d.cls?' class="'+d.cls+'"':'')+'>';
+  let h='<code>'+esc(tag)+'</code>';
+  if(el){
+    const a=lineAt(S.html,el.start),b=lineAt(S.html,Math.max(el.start,el.end-1));
+    pick=el;ED.html.marks=ED.html.marks.filter(x=>x.cls!=='pick').concat({from:a,to:b,cls:'pick'});
+    paintEd(ED.html);goLine('html',a);
+    h+=' '+(a===b?'na linha '+a:'nas linhas '+a+' a '+b)+' do HTML.';
+    if(d.js)h+=' Esse elemento foi criado pelo JavaScript, então marquei o elemento de fora que está no HTML.';
+  }else h+=' foi criado pelo JavaScript e não aparece no HTML.';
+  if(d.rules.length)h+='<div class="chips">'+d.rules.map(r=>'<button type="button" data-r="'+esc(r)+'">'+esc(r)+'</button>').join('')+'</div>';
+  else h+=' Nenhuma regra do seu CSS vale para ele.';
+  $('#infoTxt').innerHTML=h;$('#info').classList.add('on');
+}
+$('#infoTxt').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-r]');if(!b)return;
+  const sel=b.dataset.r,css=S.css,parts=sel.split(',').map(s=>s.trim());
+  let p=-1;
+  for(const s of [sel,...parts]){const rx=new RegExp('(^|[}\\s;,])'+s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s*')+'\\s*[{,]','m');const m=rx.exec(css);if(m){p=m.index+m[1].length;break}}
+  if(p<0){toast('Não achei essa regra no seu CSS.');return}
+  const e=css.indexOf('}',p),a=lineAt(css,p),z=lineAt(css,e<0?css.length:e);
+  ED.css.marks=ED.css.marks.filter(x=>x.cls!=='pick').concat({from:a,to:z,cls:'pick'});paintEd(ED.css);goLine('css',a);
+});
+$('#infoX').addEventListener('click',clearPick);
+function caretShow(e){
+  if(!S.insp||!R)return;const p=e.ta.selectionStart;let best=null;
+  for(const el of R.els)if(el.start<=p&&p<el.end&&(!best||el.start>=best.start))best=el;
+  const w=srcWin();if(best&&w)w.postMessage({__ed:1,t:'show',id:best.id},'*');
+}
+
+/* ---------- console e problemas ---------- */
+function allIssues(){return [...run,...stat.html,...stat.css]}
+let rq=0;
+function render(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;draw()})}
+function draw(){
+  const iss=allIssues(),errs=iss.filter(x=>x.kind==='err');
+  for(const p in ED){
+    const e=ED[p],lines=new Set(iss.filter(x=>x.pane===p&&x.line).map(x=>x.line)),key=[...lines].sort((a,b)=>a-b).join(',');
+    if(key!==e.key){e.key=key;e.err=lines;e.marks=e.marks.filter(b=>b.cls!=='bad').concat([...lines].map(l=>({from:l,to:l,cls:'bad'})));paintEd(e)}
+    $('#t-'+p).classList.toggle('has',iss.some(x=>x.pane===p));
+  }
+  $('#nLog').textContent=logs.length;
+  const ne=$('#nErr');ne.textContent=iss.length;ne.classList.toggle('red',errs.length>0);
+  const st=$('#strip');
+  if(iss.length){
+    const f=errs[0]||iss[0];
+    st.textContent=(iss.length>1?iss.length+' problemas. ':'')+f.pane.toUpperCase()+(f.line?', linha '+f.line:'')+': '+f.title+'. Toque para ver.';
+    st.classList.add('on');
+  }else st.classList.remove('on');
+  const db=$('#db');
+  if(S.dock==='log'){
+    db.innerHTML=logs.length?'<ul class="list log">'+logs.map(l=>'<li class="'+esc(l.k)+'">'+(l.k==='alert'?'alert: ':'')+esc(l.a)+'</li>').join('')+'</ul>':'<p class="empty">Nada no console ainda. Escreva console.log(algo) no JS para ver aqui.</p>';
+    db.scrollTop=db.scrollHeight;
+  }else{
+    db.innerHTML=iss.length?'<ul class="list errs">'+iss.map((x,i)=>'<li class="'+x.kind+'"><button type="button" data-i="'+i+'"><span class="w">'+x.pane.toUpperCase()+(x.line?' · linha '+x.line:'')+'</span><b>'+esc(x.title)+'</b><span class="h">'+esc(x.hint)+'</span>'+(x.raw?'<small>Mensagem original: '+esc(x.raw)+'</small>':'')+'</button></li>').join('')+'</ul>':'<p class="empty">Nenhum problema encontrado.</p>';
+  }
+}
+$('#db').addEventListener('click',ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const x=allIssues()[+b.dataset.i];if(x&&x.line)goLine(x.pane,x.line);else if(x)setTab(x.pane)});
+function setDock(t,open){
+  S.dock=t;$('#d-log').setAttribute('aria-selected',t==='log'?'true':'false');$('#d-err').setAttribute('aria-selected',t==='err'?'true':'false');
+  if(open!==undefined){$('#dock').classList.toggle('open',open);$('#dockT').textContent=open?'▼':'▲';$('#dockT').setAttribute('aria-label',open?'Fechar painel':'Abrir painel');$('#dockT').setAttribute('aria-expanded',open?'true':'false')}
+  render();
+}
+document.querySelectorAll('.dh .t').forEach(b=>b.addEventListener('click',()=>setDock(b.dataset.d,true)));
+$('#dockT').addEventListener('click',()=>setDock(S.dock,!$('#dock').classList.contains('open')));
+$('#clear').addEventListener('click',()=>{if(S.dock==='log')logs=[];else run=[];render()});
+$('#strip').addEventListener('click',()=>{setDock('err',true);const x=allIssues().find(i=>i.kind==='err')||allIssues()[0];if(x&&x.line)goLine(x.pane,x.line)});
+$('#rerun').addEventListener('click',()=>{S.safe=false;go()});
+
+/* ---------- alert, toast, copiar, exemplos ---------- */
+let alT;
+function showAlert(t){const a=$('#alertbox');a.textContent='alert: '+t;a.classList.add('on');clearTimeout(alT);alT=setTimeout(()=>a.classList.remove('on'),3500)}
+let toT;
+function toast(t,btn,fn){$('#toastT').textContent=t;const b=$('#toastB');b.textContent=btn||'';b.onclick=fn?()=>{fn();$('#toast').classList.remove('on')}:null;$('#toast').classList.add('on');clearTimeout(toT);toT=setTimeout(()=>$('#toast').classList.remove('on'),fn?8000:2600)}
+function fullPage(){return '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Minha página</title>\n<style>\n'+S.css+'\n</style>\n</head>\n<body>\n'+S.html+'\n'+SO+'\n'+S.js+'\n'+SC+'\n</body>\n</html>\n'}
+async function copyText(t,done){
+  try{await navigator.clipboard.writeText(t);toast(done);return}catch(e){}
+  const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.append(x);
+  x.focus();x.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();
+  toast(ok?done:'Não consegui copiar. Selecione o código e use copiar do seu aparelho.');
+}
+const menu=$('#copyMenu');
+const closeMenu=()=>{menu.hidden=true;$('#copy').setAttribute('aria-expanded','false')};
+$('#copy').addEventListener('click',()=>{if(!menu.hidden){closeMenu();return}menu.hidden=false;$('#copy').setAttribute('aria-expanded','true');$('#cpTab').textContent='Só a aba '+S.tab.toUpperCase()});
+menu.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;closeMenu();if(b.id==='cpTab')copyText(S[S.tab],'Código '+S.tab.toUpperCase()+' copiado.');else copyText(fullPage(),'Página inteira copiada: HTML, CSS e JS num arquivo só.')});
+document.addEventListener('pointerdown',ev=>{if(!menu.hidden&&!ev.target.closest('#copyMenu,#copy'))closeMenu()});
+function setCode(d){S.safe=false;for(const p of ['html','css','js']){S[p]=d[p];ED[p].ta.value=d[p];ED[p].ta.scrollTop=0;ED[p].ta.scrollLeft=0;paintEd(ED[p]);sync(ED[p])}clearPick();save();go()}
+const BKEY=KEY+':antes';
+function backOpt(){
+  let has=false;try{has=!!localStorage.getItem(BKEY)}catch(e){}
+  let o=$('#ex option[value=antes]');
+  if(has&&!o){o=document.createElement('option');o.value='antes';o.textContent='Voltar ao meu código de antes';$('#ex').append(o)}
+  if(!has&&o)o.remove();
+}
+$('#ex').addEventListener('change',ev=>{
+  const k=ev.target.value;ev.target.value='';
+  if(k==='antes'){let d=null;try{d=JSON.parse(localStorage.getItem(BKEY)||'null');localStorage.removeItem(BKEY)}catch(e){}if(d)setCode(d);backOpt();toast('Seu código de antes voltou.');return}
+  if(!EX[k])return;
+  const mine={html:S.html,css:S.css,js:S.js};
+  if(!Object.values(EX).some(x=>x.html===mine.html&&x.css===mine.css&&x.js===mine.js)){try{localStorage.setItem(BKEY,JSON.stringify(mine))}catch(e){}}
+  setCode(EX[k]);setTab(k==='perfil'?'css':'html');backOpt();
+  if(k==='erros')setDock('err',true);
+  toast('Exemplo carregado. Seu código anterior fica em Exemplos.','Desfazer',()=>setCode(mine));
+});
+
+/* ---------- início ---------- */
+function start(){
+  load();
+  try{S.safe=localStorage.getItem(KEY+':rodando')==='1'}catch(e){}
+  ['html','css','js'].forEach(makeEd);
+  setTab(S.tab);backOpt();
+  const wide=matchMedia('(min-width:820px)').matches;
+  setDock('log',wide);
+  go();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const p in ED)sync(ED[p])});
+}
+start();
+}
+</script>
+</body>
+</html>
