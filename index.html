@@ -24,13 +24,18 @@ select{font-size:16px;padding-right:8px}
 button:hover{border-color:var(--mut)}
 button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-header{display:flex;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
 h1{font:800 30px/1.05 "Sofia Sans Condensed",system-ui,sans-serif;margin:0;white-space:nowrap}
 h1 i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin:0 0 4px 6px}
 .sub{color:var(--mut);font-size:14px}
 .sp{flex:1}
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.code{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,var(--w1,1fr)) 9px minmax(0,var(--w2,1fr))}
+.div{cursor:col-resize;background:var(--line);touch-action:none;position:relative}
+.div::after{content:"";position:absolute;left:3px;top:50%;width:3px;height:36px;margin-top:-18px;border-radius:2px;background:var(--mut)}
+.div:hover,.div.on,.div:focus-visible{background:var(--acc);outline:0}
+body.cheia header,body.cheia .code,body.cheia .div,body.cheia .dock{display:none}
+body.cheia main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.code{display:flex;flex-direction:column;min-height:0}
 .tabs{position:relative;display:flex;align-items:stretch;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);background:var(--bg)}
 .tabs button{border:0;border-radius:0;background:none;min-height:44px;padding:0 14px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;position:relative}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
@@ -50,10 +55,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .info .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .info .chips button{min-height:32px;font:13px "JetBrains Mono",ui-monospace,monospace;padding:0 8px;background:var(--bg)}
 .info .x{min-height:32px;min-width:32px;padding:0;background:none;border:0;font-size:20px;line-height:1}
-.eds{flex:1;min-height:0;position:relative}
+.eds{flex:1;min-height:0;position:relative;overflow:hidden}
 .ed{position:absolute;inset:0;display:none;background:var(--bg)}
 .ed.on{display:block}
-.ed textarea,.ed .inner{font:400 15px/24px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;tab-size:2;-moz-tab-size:2;letter-spacing:0;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.ed textarea,.ed .inner{font:400 var(--fs,15px)/var(--lh,24px) "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;tab-size:2;-moz-tab-size:2;letter-spacing:0;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 .ed textarea{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:0;outline:0;resize:none;padding:12px 16px 45vh 58px;white-space:pre;overflow:auto;overflow-wrap:normal;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);z-index:2}
 .ed textarea::selection{background:rgba(255,74,28,.28)}
 .ed .view{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -62,13 +67,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .ed .bands{position:absolute;inset:0}
 .ed .band{position:absolute;left:0;width:max(100%,4000px)}
 .band.pick{background:var(--pick)}.band.bad{background:var(--bad)}
-.ed .gut{position:absolute;left:0;top:0;width:46px;padding-top:12px;text-align:right;color:var(--c);font:400 13px/24px "JetBrains Mono",ui-monospace,monospace;z-index:1;background:var(--bg)}
+.ed .gut{position:absolute;left:0;top:0;width:46px;padding-top:12px;text-align:right;color:var(--c);font:400 13px/var(--lh,24px) "JetBrains Mono",ui-monospace,monospace;z-index:1;background:var(--bg)}
 .gut div.e{color:var(--err);font-weight:600}
 .gut div.e::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--err);margin:0 5px 2px 0}
 .k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c)}.a{color:var(--a)}.f{color:var(--f)}
 .out{display:flex;flex-direction:column;min-height:0;background:var(--soft)}
 .bar{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:52px;border-bottom:1px solid var(--line);background:var(--bg)}
 .bar b{font-weight:600}
+.bar{flex-wrap:wrap}.bar button{white-space:nowrap;font-size:14px;padding:0 9px}.bar .lbl{display:none}
 .live{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:6px}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);opacity:.35}
 .live.go::before{opacity:1}
@@ -110,13 +116,19 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
   header{padding-top:8px;padding-bottom:8px}
   h1{font-size:26px}
   .sub{display:none}
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}
-  .code{border-right:0;border-bottom:1px solid var(--line)}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--w1,1.15fr)) 14px minmax(0,var(--w2,1fr))}
+  .div{cursor:row-resize}
+  .div::after{left:50%;top:5px;width:36px;height:3px;margin:0 0 0 -18px}
+  h1{font-size:22px}
+  .bar{gap:6px}
+  .bar b,.live{display:none}
+  .bar button{font-size:14px;padding:0 8px;white-space:nowrap}
+  .bar .lbl{display:none}
   .dock.open{flex-basis:62%}
   .bar{min-height:48px}
 }
 @media (pointer:coarse){
-  .ed textarea,.ed .inner{font-size:16px}
+  .ed textarea,.ed .inner{font-size:var(--fs,16px)}
   .sym{display:flex}
   button,select{min-height:44px}
 }
@@ -129,6 +141,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
   <h1>Editor ao vivo<i></i></h1>
   <span class="sub">HTML, CSS e JS. A prévia muda enquanto você digita.</span>
   <span class="sp"></span>
+  <button id="menor" title="Letra menor" aria-label="Letra menor">A−</button>
+  <button id="maior" title="Letra maior" aria-label="Letra maior">A+</button>
+  <button id="tema" title="Trocar entre claro e escuro">Tema</button>
   <select id="ex" aria-label="Exemplos">
     <option value="">Exemplos</option>
     <option value="contador">Contador de cliques</option>
@@ -152,10 +167,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
     <div class="info" id="info"><div class="txt" id="infoTxt"></div><button class="x" id="infoX" aria-label="Fechar">×</button></div>
     <div class="eds" id="eds"></div>
   </section>
+  <div class="div" id="div" role="separator" tabindex="0" aria-label="Arraste para mudar o tamanho do código e da prévia" title="Arraste; clique duas vezes para voltar ao meio"></div>
   <section class="out">
     <div class="bar">
       <b>Prévia</b><span class="live" id="live">ao vivo</span>
       <span class="sp"></span>
+      <button id="cheia" aria-pressed="false" title="Prévia em tela cheia (Esc sai)">Tela cheia</button>
       <button id="insp" aria-pressed="false" title="Toque num elemento da prévia para ver o código dele">Inspecionar</button>
       <button id="rerun" title="Rodar de novo"><span class="lbl">Rodar de novo</span><span aria-hidden="true"> ↻</span></button>
     </div>
@@ -182,7 +199,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SO='<'+'script>',SC='<'+'/script>';
 const KEY='editor-ao-vivo:v1';
-const LH=24,PAD=12;
+let LH=24;const PAD=12;
 
 /* ---------- exemplos ---------- */
 const EX={
@@ -922,10 +939,58 @@ $('#ex').addEventListener('change',ev=>{
   toast('Exemplo carregado. Seu código anterior fica em Exemplos.','Desfazer',()=>setCode(mine));
 });
 
+/* ---------- interface: divisor, tela cheia, letra e tema ---------- */
+const UIKEY=KEY+':ui';
+let UI={};try{UI=JSON.parse(localStorage.getItem(UIKEY)||'{}')||{}}catch(e){}
+function guardaUI(){try{localStorage.setItem(UIKEY,JSON.stringify(UI))}catch(e){}}
+function aplicaUI(){
+  const r=document.documentElement;
+  if(UI.tema)r.dataset.theme=UI.tema;
+  if(UI.fs){r.style.setProperty('--fs',UI.fs+'px');LH=Math.round(UI.fs*1.6);r.style.setProperty('--lh',LH+'px')}
+  const m=$('main');
+  if(UI.div){m.style.setProperty('--w1',UI.div+'fr');m.style.setProperty('--w2',(100-UI.div)+'fr')}
+  else{m.style.removeProperty('--w1');m.style.removeProperty('--w2')}
+}
+function mudaLetra(d){
+  const atual=UI.fs||parseFloat(getComputedStyle(ED[S.tab].ta).fontSize);
+  UI.fs=Math.min(28,Math.max(11,atual+d));aplicaUI();guardaUI();
+  for(const p in ED){paintEd(ED[p]);sync(ED[p])}
+}
+$('#menor').addEventListener('click',()=>mudaLetra(-1));
+$('#maior').addEventListener('click',()=>mudaLetra(1));
+$('#tema').addEventListener('click',()=>{
+  const escuro=UI.tema?UI.tema==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  UI.tema=escuro?'light':'dark';aplicaUI();guardaUI();
+});
+(function(){
+  const dv=$('#div'),m=$('main');let ativo=false;
+  const põe=v=>{UI.div=Math.min(85,Math.max(15,Math.round(v*10)/10));aplicaUI()};
+  const emPe=()=>matchMedia('(max-width:819px)').matches;
+  dv.addEventListener('pointerdown',ev=>{ev.preventDefault();ativo=true;dv.classList.add('on');dv.setPointerCapture(ev.pointerId)});
+  dv.addEventListener('pointermove',ev=>{
+    if(!ativo)return;const r=m.getBoundingClientRect();
+    põe(emPe()?(ev.clientY-r.top)/r.height*100:(ev.clientX-r.left)/r.width*100);
+  });
+  const solta=()=>{if(!ativo)return;ativo=false;dv.classList.remove('on');guardaUI();for(const p in ED)sync(ED[p])};
+  dv.addEventListener('pointerup',solta);dv.addEventListener('pointercancel',solta);
+  dv.addEventListener('dblclick',()=>{delete UI.div;aplicaUI();guardaUI()});
+  dv.addEventListener('keydown',ev=>{
+    const d={ArrowLeft:-2,ArrowUp:-2,ArrowRight:2,ArrowDown:2}[ev.key];
+    if(d){ev.preventDefault();põe((UI.div||50)+d);guardaUI()}
+  });
+})();
+function telaCheia(on){
+  document.body.classList.toggle('cheia',on);
+  const b=$('#cheia');b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'Sair da tela cheia':'Tela cheia';
+}
+$('#cheia').addEventListener('click',()=>telaCheia(!document.body.classList.contains('cheia')));
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.body.classList.contains('cheia'))telaCheia(false)});
+
 /* ---------- início ---------- */
 function start(){
   load();
   try{S.safe=localStorage.getItem(KEY+':rodando')==='1'}catch(e){}
+  aplicaUI();
   ['html','css','js'].forEach(makeEd);
   setTab(S.tab);backOpt();
   const wide=matchMedia('(min-width:820px)').matches;
