@@ -14,7 +14,8 @@
 --line:light-dark(#e7e2dd,#2e231e);--soft:light-dark(#f5f2ef,#1d1613);--acc:#ff4a1c;--accInk:light-dark(#c8320c,#ff7a50);
 --err:light-dark(#b81d16,#ff7466);--errBg:light-dark(#fde9e6,#3b1712);--warn:light-dark(#8f5400,#ffb36b);
 --pick:light-dark(rgba(255,74,28,.12),rgba(255,122,80,.17));--bad:light-dark(rgba(184,29,22,.09),rgba(255,116,102,.13));
---k:light-dark(#c8320c,#ff7a50);--s:light-dark(#1d6a86,#7cc4dd);--n:light-dark(#8f5400,#ffb36b);--c:light-dark(#8d8781,#7d6f68);--a:light-dark(#5a48b5,#b6abff);--f:light-dark(#000,#fff)}
+--k:light-dark(#0000d0,#569cd6);--s:light-dark(#a31515,#ce9178);--n:light-dark(#08704a,#b5cea8);--c:light-dark(#3f7d32,#6a9955);--a:light-dark(#00377a,#9cdcfe);--f:light-dark(#795e26,#dcdcaa);
+--hc:light-dark(#8f08a8,#c586c0);--ht:light-dark(#1f6f85,#4ec9b0);--hb0:light-dark(#8a6d00,#ffd700);--hb1:light-dark(#a5279f,#da70d6);--hb2:light-dark(#0451a5,#179fff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -70,7 +71,7 @@ body.cheia main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,
 .ed .gut{position:absolute;left:0;top:0;width:46px;padding-top:12px;text-align:right;color:var(--c);font:400 13px/var(--lh,24px) "JetBrains Mono",ui-monospace,monospace;z-index:1;background:var(--bg)}
 .gut div.e{color:var(--err);font-weight:600}
 .gut div.e::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--err);margin:0 5px 2px 0}
-.k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c)}.a{color:var(--a)}.f{color:var(--f)}
+.k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c)}.a{color:var(--a)}.f{color:var(--f)}.hc{color:var(--hc)}.ht{color:var(--ht)}.hb0{color:var(--hb0)}.hb1{color:var(--hb1)}.hb2{color:var(--hb2)}
 .out{display:flex;flex-direction:column;min-height:0;background:var(--soft)}
 .bar{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:52px;border-bottom:1px solid var(--line);background:var(--bg)}
 .bar b{font-weight:600}
@@ -398,8 +399,27 @@ const RX_A=/("[^"]*"?|'[^']*'?)|([^\s=\/>"']+)|(\/?>)/g;
 const RX_H=new RegExp("(<!\\x2d\\x2d[\\s\\S]*?(?:\\x2d\\x2d>|$))|(<![a-zA-Z][^>]*>?)|(<\\/?[a-zA-Z][\\w-]*(?:[^<>\"']|\"[^\"]*\"?|'[^']*'?)*>?)|(&[#\\w]+;)","g");
 const tagPaint=m=>{const t=m[0],h=t.match(/^<\/?[\w-]+/)[0];return '<span class="k">'+esc(h)+'</span>'+paint(t.slice(h.length),RX_A,['s','a','k'])};
 const RX_C=/(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|'[^'\n]*'?)|([^{};\/\s][^{};\/]*?)(?=\s*\{)|([\w-]+)(?=\s*:[^{;}\n]*(?:[;}\n]|$))|(#[0-9a-fA-F]{3,8}\b|-?\d*\.?\d+(?:[a-z%]+)?)/g;
-const RX_J=/(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\[\s\S]|[^`\\])*`?)|\b(const|let|var|function|return|if|else|for|while|do|break|continue|new|class|this|true|false|null|undefined|typeof|of|in|await|async|switch|case|default|try|catch|finally|throw|import|export|from)\b|\b(\d+\.?\d*)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()/g;
-const HL={html:s=>paint(s,RX_H,['c','c',tagPaint,'n']),css:s=>paint(s,RX_C,['c','s','k','a','n']),js:s=>paint(s,RX_J,['c','s','k','n','f'])};
+const RX_J=/(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\[\s\S]|[^`\\])*`?)|\b(return|if|else|for|while|do|break|continue|switch|case|default|try|catch|finally|throw|await|import|export|from|of|in)\b|\b(const|let|var|function|new|class|this|true|false|null|undefined|typeof|async)\b|\b(\d+\.?\d*)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()|\b([A-Z][\w$]*|document|window|console)\b|([A-Za-z_$][\w$]*)|([(\[{])|([)\]}])/g;
+/* JavaScript: parênteses ganham cor pelo nível, para achar o par */
+function paintJS(s){
+  let nivel=0;
+  const par=(t,n)=>'<span class="hb'+(((n%3)+3)%3)+'">'+t+'</span>';
+  return paint(s,RX_J,['c','s','hc','k','n','f','ht','a',m=>par(m[0],nivel++),m=>par(m[0],--nivel)]);
+}
+const paintCSS=s=>paint(s,RX_C,['c','s','k','a','n']);
+const paintTags=s=>paint(s,RX_H,['c','c',tagPaint,'n']);
+/* HTML: o que está dentro de <script> e <style> é colorido como JS e CSS */
+const RX_BLOCO=/<!--[\s\S]*?(?:-->|$)|(<(script|style)\b(?:[^<>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)(?=<\/\2\b|$)/gi;
+function paintHTML(s){
+  let o='',feito=0,m;RX_BLOCO.lastIndex=0;
+  while((m=RX_BLOCO.exec(s))){
+    if(!m[1])continue;
+    o+=paintTags(s.slice(feito,m.index+m[1].length))+(m[2].toLowerCase()==='style'?paintCSS:paintJS)(m[3]);
+    feito=RX_BLOCO.lastIndex;
+  }
+  return o+paintTags(s.slice(feito));
+}
+const HL={html:paintHTML,css:paintCSS,js:paintJS};
 
 /* ---------- utilidades ---------- */
 const lineAt=(s,p)=>{let n=1;for(let i=0;i<p&&i<s.length;i++)if(s.charCodeAt(i)===10)n++;return n};
