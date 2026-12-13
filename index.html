@@ -74,13 +74,16 @@ body.cheia main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,
 .out{display:flex;flex-direction:column;min-height:0;background:var(--soft)}
 .bar{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:52px;border-bottom:1px solid var(--line);background:var(--bg)}
 .bar b{font-weight:600}
-.bar{flex-wrap:wrap}.bar button{white-space:nowrap;font-size:14px;padding:0 9px}.bar .lbl{display:none}
+.bar{flex-wrap:wrap}.bar select{font-size:14px}.bar button{white-space:nowrap;font-size:14px;padding:0 9px}.bar .lbl{display:none}
 .live{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:6px}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);opacity:.35}
 .live.go::before{opacity:1}
 .frame{flex:1;min-height:0;position:relative;background:#fff}
 .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .frame iframe.pending{visibility:hidden}
+.frame.aparelho{background:var(--soft);overflow:hidden}
+.frame.aparelho iframe{left:var(--x);top:var(--y);width:var(--dw);height:var(--dh);transform:scale(var(--k));transform-origin:0 0;outline:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.medida{position:absolute;right:6px;top:4px;font-size:12px;color:var(--mut);z-index:2;pointer-events:none}
 .strip{position:absolute;left:10px;right:10px;bottom:10px;display:none;text-align:left;background:var(--errBg);color:var(--err);border:1px solid currentColor;font-size:14px;min-height:44px;padding:8px 12px;z-index:3}
 .strip.on{display:block}
 .alertbox{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 24px);background:#141414;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;z-index:4;white-space:pre-wrap}
@@ -172,6 +175,12 @@ body.cheia main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,
     <div class="bar">
       <b>Prévia</b><span class="live" id="live">ao vivo</span>
       <span class="sp"></span>
+      <select id="tela" aria-label="Tamanho da tela da prévia" title="Ver a prévia como em outro aparelho">
+        <option value="">Livre</option>
+        <option value="desktop">Desktop</option>
+        <option value="tablet">Tablet</option>
+        <option value="celular">Celular</option>
+      </select>
       <button id="cheia" aria-pressed="false" title="Prévia em tela cheia (Esc sai)">Tela cheia</button>
       <button id="insp" aria-pressed="false" title="Toque num elemento da prévia para ver o código dele">Inspecionar</button>
       <button id="rerun" title="Rodar de novo"><span class="lbl">Rodar de novo</span><span aria-hidden="true"> ↻</span></button>
@@ -985,6 +994,23 @@ function telaCheia(on){
 }
 $('#cheia').addEventListener('click',()=>telaCheia(!document.body.classList.contains('cheia')));
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.body.classList.contains('cheia'))telaCheia(false)});
+
+/* ---------- tamanho de tela: desktop, tablet e celular ---------- */
+const TELAS={desktop:[1280,800],tablet:[768,1024],celular:[390,844]};
+function ajustaTela(){
+  const f=$('#frame'),t=TELAS[UI.tela];
+  let m=f.querySelector('.medida');
+  f.classList.toggle('aparelho',!!t);
+  if(!t){if(m)m.remove();return}
+  if(!m){m=document.createElement('span');m.className='medida';f.append(m)}
+  const [w,h]=t,k=Math.max(.05,Math.min(1,(f.clientWidth-20)/w,(f.clientHeight-40)/h));
+  const v={'--dw':w+'px','--dh':h+'px','--k':k,'--x':(f.clientWidth-w*k)/2+'px','--y':(f.clientHeight-h*k)/2+'px'};
+  for(const n in v)f.style.setProperty(n,v[n]);
+  m.textContent=w+' × '+h+' · '+Math.round(k*100)+'%';
+}
+$('#tela').value=TELAS[UI.tela]?UI.tela:'';
+$('#tela').addEventListener('change',ev=>{UI.tela=ev.target.value;guardaUI();ajustaTela()});
+new ResizeObserver(ajustaTela).observe($('#frame'));
 
 /* ---------- início ---------- */
 function start(){
